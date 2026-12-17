@@ -65,6 +65,11 @@ than building everything up front.
 - Brazilian payment rails: PIX and cards are mandatory; the PSP must
   support splitting one payment across many small recipients, each
   needing its own onboarding/KYC.
+- Pagar.me's split-payment recipients need a CNPJ, not a bare CPF. MEI
+  (Microempreendedor Individual) satisfies this: it's a free, ~10-minute
+  online registration, and barbeiro/manicure/cabeleireiro are explicitly
+  eligible MEI categories — so this is an onboarding step for informal
+  professionals, not a dead end.
 - Tenants are explicitly sold "no hosting or software management worries"
   — the stack has to stay managed and low-ops to honor that.
 - Existing convention: `aplicash` already uses Next.js + Prisma. Vizuh
@@ -118,6 +123,31 @@ if data shows consumers want to pay from an existing Mercado Pago balance.
 - **Tenancy:** both solo professionals (single calendar) and multi-staff
   salons (per-staff schedules/services) supported from day one.
 - **Platform:** web-only, installable PWA; no native apps at launch.
+- **Payout eligibility:** tenants must hold a CNPJ/MEI to receive online
+  payments. Tenants without one are guided to register MEI during
+  onboarding (free, ~10 minutes, covers the target professions).
+- **Tenant lifecycle:** a tenant can create their profile, services and
+  calendar, and appear in the marketplace, as soon as they sign up. The
+  "pay online" option on their bookings only turns on once their Pagar.me
+  payout recipient is approved; before that, bookings can still happen
+  without online payment (e.g. pay in person) — tenants aren't fully
+  blocked out of the marketplace while payout approval is pending.
+- **Tenant public identity:** each tenant gets a branded slug page (e.g.
+  `vizuh.com.br/barbearia-do-joao`) rather than a subdomain or being just
+  a listing inside the marketplace search — no DNS/SSL overhead, still
+  feels like "their page."
+- **Invoicing:** each tenant issues their own nota fiscal/NFS-e for
+  services rendered, same as they would off-platform today. Vizuh only
+  invoices tenants for its own subscription + transaction fee; it does
+  not automate client-facing service invoicing at this stage.
+- **Wallet settlement:** a top-up is charged once via Pagar.me, but the
+  resulting balance gets spent later across possibly many different
+  tenants, so a wallet spend can't reuse the original charge's split.
+  The ledger tracks "owed to tenant X" entries, settled by a separate
+  payout transfer when spent.
+- **Booking concurrency:** a short reservation hold (TTL) from the start
+  of checkout, plus a DB-level uniqueness constraint on
+  (staff/resource, time slot), prevents double-booking.
 - **Source control:** repo `vizuh`, local at `paulo-projects/vizuh`,
   pushed to GitHub as `lehnerlabs-dev/vizuh` (public, matching existing
   convention), committed incrementally as work lands.
@@ -128,8 +158,9 @@ if data shows consumers want to pay from an existing Mercado Pago balance.
   wallet ledger entries, payout records, etc.
 - Concrete geo-search implementation (bounding box vs. PostGIS radius
   query) given the MVP will likely launch in a single city.
-- Exact Pagar.me integration flow: recipient (tenant) onboarding UX,
-  webhook handling, retry/reconciliation logic for split payments.
+- Exact Pagar.me integration flow: the recipient (tenant) onboarding UX
+  itself, webhook handling, retry/reconciliation logic for split
+  payments.
 - Visual/UI design direction — not yet discussed; needs its own pass.
 - Subscription pricing tiers and the transaction fee percentage.
 - Notification channels beyond email (WhatsApp/SMS) — explicitly
